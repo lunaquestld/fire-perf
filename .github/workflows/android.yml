@@ -1,0 +1,73 @@
+# Compile l'APK Android à chaque modification et le publie dans « Releases ».
+# Met aussi à jour la version web (GitHub Pages, branche gh-pages).
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Copie de l'app web dans le projet Android
+        run: npx cap sync android
+
+      - name: Clé de signature
+        run: echo "${{ secrets.FP_KEYSTORE_B64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+
+      - name: Compilation de l'APK
+        working-directory: android
+        env:
+          FP_KEYSTORE: ${{ runner.temp }}/release.jks
+          FP_STORE_PASSWORD: ${{ secrets.FP_STORE_PASSWORD }}
+          FP_KEY_ALIAS: ${{ secrets.FP_KEY_ALIAS }}
+          FP_KEY_PASSWORD: ${{ secrets.FP_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon -Pvc=${{ github.run_number }} -Pvn=1.0.${{ github.run_number }}
+          cp app/build/outputs/apk/release/app-release.apk ../fire-perf.apk
+
+      - name: Publication dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" fire-perf.apk \
+            --title "Fire Perf 1.0.${{ github.run_number }}" \
+            --notes "APK Android. Téléchargez fire-perf.apk sur le téléphone puis ouvrez-le pour l'installer (autorisez l'installation depuis cette source si Android le demande)." \
+            --latest
+
+      - name: Mise à jour du site web
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git subtree split --prefix app -b pages-build
+          git push -f origin pages-build:gh-pages

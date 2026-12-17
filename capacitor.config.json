@@ -1,0 +1,8 @@
+{
+  "appId": "fr.fireperf.shottimer",
+  "appName": "Fire Perf",
+  "webDir": "app",
+  "android": {
+    "backgroundColor": "#0d0f13"
+  }
+}

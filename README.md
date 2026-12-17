@@ -25,7 +25,15 @@ node serve.js
 ```
 Ouvrir ensuite http://localhost:8080.
 
-## Installer sur le téléphone
+## APK Android
+
+Dernière version : https://github.com/lunaquestld/fire-perf/releases/latest/download/fire-perf.apk
+
+Ouvrez ce lien sur le téléphone, puis ouvrez le fichier téléchargé. Si Android le demande, autorisez l'installation depuis cette source.
+
+L'APK est compilé et publié automatiquement par GitHub (`.github/workflows/android.yml`) à chaque envoi sur `main`. Le projet Android est généré par Capacitor dans `android/`, à partir du dossier `app/`. La clé de signature est dans le dossier `signing/`, qui reste sur le PC et n'est pas envoyé sur GitHub ; une copie est enregistrée dans les secrets du dépôt. **Ne la perds pas** : sans elle, les mises à jour ne pourront plus s'installer par-dessus l'ancienne version.
+
+## Installer en version web (sans APK)
 
 Le micro ne fonctionne qu'en **HTTPS**. Il faut donc héberger le dossier `app/`. C'est gratuit, et deux méthodes simples existent :
 

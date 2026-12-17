@@ -1,0 +1,19 @@
+{
+  "name": "fire-perf",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fire Perf – chrono de tir",
+  "scripts": {
+    "serve": "node serve.js",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
