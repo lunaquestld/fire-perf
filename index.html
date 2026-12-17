@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111318">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fire Perf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Fire Perf – Shot Timer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><img src="icon-192.png" alt=""><span>Fire Perf</span></div>
+  <button id="micPill" class="pill off" type="button">Micro off</button>
+</header>
+
+<main>
+  <!-- ============ TIMER ============ -->
+  <section id="tab-timer" class="tab active">
+    <div class="card">
+      <label class="lbl" for="drillSelect">Exercice</label>
+      <select id="drillSelect"></select>
+      <div id="drillSummary" class="chips"></div>
+    </div>
+
+    <button id="startBtn" class="big-start" type="button">
+      <span class="big-start-t">DÉMARRER</span>
+      <span class="big-start-s" id="startSub">Appuyez puis mettez-vous en position</span>
+    </button>
+
+    <div class="card">
+      <div class="row">
+        <label class="lbl" for="timerProfile">Profil de tir</label>
+        <select id="timerProfile" class="profile-select"></select>
+      </div>
+      <div class="meter" aria-hidden="true"><div class="meter-fill"></div><div class="meter-noise"></div><div class="meter-th"></div></div>
+      <div class="meter-legend"><span class="m-db">— dB</span><span class="m-th">seuil — dB</span></div>
+      <p class="hint" id="timerHint"></p>
+    </div>
+
+    <div class="card" id="lastResult" hidden></div>
+  </section>
+
+  <!-- ============ EXERCICE ============ -->
+  <section id="tab-drill" class="tab">
+    <div class="card">
+      <label class="lbl" for="drillEditSelect">Modèle</label>
+      <select id="drillEditSelect"></select>
+      <label class="lbl" for="drillName">Nom</label>
+      <input id="drillName" type="text" maxlength="40">
+    </div>
+
+    <div class="card form" id="drillForm">
+      <h3>1 · Départ</h3>
+      <div class="seg" data-k="startMode">
+        <button data-v="manual" type="button">Manuel</button>
+        <button data-v="fixed" type="button">Minuteur</button>
+        <button data-v="random" type="button">Aléatoire</button>
+      </div>
+      <div class="show-if" data-when="startMode=manual"><p class="hint">Le signal part 1 s après l'appui sur Démarrer.</p></div>
+      <div class="show-if" data-when="startMode=fixed">
+        <label class="field">Délai avant le signal (s)<input type="number" data-k="startDelay" min="1" max="600" step="1" inputmode="decimal"></label>
+        <label class="check"><input type="checkbox" data-k="showCountdown"> Afficher le compte à rebours</label>
+      </div>
+      <div class="show-if" data-when="startMode=random">
+        <div class="two">
+          <label class="field">Min (s)<input type="number" data-k="startMin" min="0.5" max="600" step="0.5" inputmode="decimal"></label>
+          <label class="field">Max (s)<input type="number" data-k="startMax" min="0.5" max="600" step="0.5" inputmode="decimal"></label>
+        </div>
+      </div>
+      <label class="check"><input type="checkbox" data-k="announce"> Annonce « Shooter ready… Stand by » avant le départ</label>
+
+      <h3>2 · Signal</h3>
+      <div class="seg" data-k="cueType">
+        <button data-v="beep" type="button">Bip</button>
+        <button data-v="dir" type="button">Directions</button>
+        <button data-v="num" type="button">Numéros</button>
+        <button data-v="color" type="button">Couleurs</button>
+      </div>
+      <div class="show-if" data-when="cueType!=beep">
+        <div id="cueItems" class="cue-items"></div>
+        <div class="seg small" data-k="cueSource">
+          <button data-v="voice" type="button">Voix (anglais)</button>
+          <button data-v="tone" type="button">Tonalités</button>
+        </div>
+        <p class="hint" id="toneHint"></p>
+        <label class="check"><input type="checkbox" data-k="noRepeat"> Éviter deux fois le même signal d'affilée</label>
+      </div>
+      <label class="check"><input type="checkbox" data-k="visual"> Signal visuel plein écran (utile avec un casque)</label>
+
+      <h3>3 · Répétitions</h3>
+      <label class="field">Nombre de signaux<input type="number" data-k="reps" min="1" max="200" step="1" inputmode="numeric"></label>
+      <div class="show-if" data-when="reps>1">
+        <div class="seg small" data-k="intervalMode">
+          <button data-v="random" type="button">Intervalle aléatoire</button>
+          <button data-v="fixed" type="button">Intervalle fixe</button>
+        </div>
+        <div class="two show-if" data-when="intervalMode=random">
+          <label class="field">Min (s)<input type="number" data-k="intMin" min="0.2" max="120" step="0.1" inputmode="decimal"></label>
+          <label class="field">Max (s)<input type="number" data-k="intMax" min="0.2" max="120" step="0.1" inputmode="decimal"></label>
+        </div>
+        <label class="field show-if" data-when="intervalMode=fixed">Intervalle (s)<input type="number" data-k="intFixed" min="0.2" max="120" step="0.1" inputmode="decimal"></label>
+        <p class="hint">L'intervalle est compté à partir de la fin de la série précédente.</p>
+      </div>
+
+      <h3>4 · Fin de série</h3>
+      <div class="two">
+        <label class="field">Tirs par signal<input type="number" data-k="shots" min="0" max="50" step="1" inputmode="numeric"></label>
+        <label class="field">Temps max (s)<input type="number" data-k="timeout" min="0" max="120" step="0.5" inputmode="decimal"></label>
+      </div>
+      <p class="hint">Tirs = 0 : illimité jusqu'au temps max. Temps max = 0 : pas de limite (bouton Stop).</p>
+      <label class="field">Par time (s) — 0 = désactivé<input type="number" data-k="par" min="0" max="120" step="0.05" inputmode="decimal"></label>
+      <p class="hint">Un double bip retentit au par time ; les tirs au-delà sont marqués « hors temps ».</p>
+
+      <h3>5 · Arrêt du chrono</h3>
+      <div class="seg" data-k="detect">
+        <button data-v="mic" type="button">Son du tir (micro)</button>
+        <button data-v="tap" type="button">Tap sur l'écran</button>
+      </div>
+      <p class="hint show-if" data-when="detect=tap">Mode réflexe sans tir : touchez l'écran le plus vite possible après le signal.</p>
+    </div>
+
+    <div class="btn-row">
+      <button id="drillSave" class="btn primary" type="button">Enregistrer</button>
+      <button id="drillSaveNew" class="btn" type="button">Enregistrer comme nouveau</button>
+    </div>
+    <div class="btn-row">
+      <button id="drillUse" class="btn accent" type="button">Utiliser cet exercice</button>
+      <button id="drillDelete" class="btn danger" type="button">Supprimer</button>
+    </div>
+  </section>
+
+  <!-- ============ SON DU TIR ============ -->
+  <section id="tab-sound" class="tab">
+    <div class="card">
+      <div class="row">
+        <label class="lbl" for="profileSelect">Profil</label>
+        <select id="profileSelect" class="profile-select"></select>
+      </div>
+      <div class="btn-row tight">
+        <button id="profNew" class="btn small" type="button">+ Nouveau</button>
+        <button id="profRename" class="btn small" type="button">Renommer</button>
+        <button id="profDelete" class="btn small danger" type="button">Supprimer</button>
+      </div>
+      <div class="meter big" aria-hidden="true"><div class="meter-fill"></div><div class="meter-noise"></div><div class="meter-th"></div></div>
+      <div class="meter-legend"><span class="m-db">— dB</span><span class="m-noise">bruit — dB</span><span class="m-th">seuil — dB</span></div>
+      <p class="hint" id="profileInfo"></p>
+    </div>
+
+    <div class="card">
+      <h3>Enregistrer le son de mon tir</h3>
+      <p class="hint">Placez le téléphone à l'endroit où il sera pendant l'entraînement, puis tirez 3 à 5 fois. L'app mémorise le niveau (dB) et l'empreinte du son, puis règle le seuil juste en dessous de votre tir le plus faible.</p>
+      <button id="captureBtn" class="btn primary wide" type="button">● Démarrer l'enregistrement</button>
+      <ul id="captureList" class="evlist"></ul>
+      <label class="field">Marge sous le tir le plus faible : <b id="marginVal"></b> dB
+        <input type="range" id="margin" min="1" max="24" step="1"></label>
+    </div>
+
+    <div class="card">
+      <h3>Seuil de déclenchement</h3>
+      <label class="field">Seuil : <b id="thVal"></b> dB (0 = saturation du micro)
+        <input type="range" id="thSlider" min="-60" max="-1" step="0.5"></label>
+      <label class="check"><input type="checkbox" id="sigFilter"> Filtre d'empreinte sonore (rejette les bruits qui ne ressemblent pas à votre tir)</label>
+      <label class="field">Ressemblance minimale : <b id="sigVal"></b> %
+        <input type="range" id="sigMin" min="10" max="95" step="1"></label>
+      <label class="field">Anti-écho : <b id="refVal"></b> ms
+        <input type="range" id="refractory" min="30" max="400" step="10"></label>
+      <label class="field">Temps de réaction minimal : <b id="minRVal"></b> ms
+        <input type="range" id="minReaction" min="0" max="250" step="10"></label>
+      <p class="hint">Anti-écho : durée pendant laquelle un 2ᵉ déclenchement est ignoré (écho, réverbération). Temps minimal : un tir plus rapide que ça après le signal est ignoré (souvent le bip lui-même capté par le micro).</p>
+    </div>
+
+    <div class="card">
+      <h3>Test de détection</h3>
+      <p class="hint">Faites du bruit, parlez, tapez des mains, tirez : chaque événement affiche son niveau, sa ressemblance et s'il aurait arrêté le chrono.</p>
+      <button id="testBtn" class="btn wide" type="button">▶ Lancer le test</button>
+      <ul id="testList" class="evlist"></ul>
+    </div>
+
+    <div class="card">
+      <h3>Latence du téléphone</h3>
+      <p class="hint">Le haut-parleur et le micro ont un retard propre au téléphone. La mesure joue 6 clics et les écoute : ce retard est ensuite soustrait de vos temps. À faire au calme, volume au maximum.</p>
+      <button id="latBtn" class="btn wide" type="button">Mesurer la latence</button>
+      <p id="latResult" class="hint"></p>
+      <label class="field">Compensation (ms)<input type="number" id="latency" min="0" max="500" step="1" inputmode="numeric"></label>
+    </div>
+  </section>
+
+  <!-- ============ HISTORIQUE ============ -->
+  <section id="tab-history" class="tab">
+    <div class="card">
+      <div class="row">
+        <label class="lbl" for="histFilter">Progression</label>
+        <select id="histFilter"></select>
+      </div>
+      <canvas id="chart" height="180"></canvas>
+      <p class="hint" id="chartHint"></p>
+    </div>
+    <div id="histList"></div>
+    <div class="btn-row">
+      <button id="exportCsv" class="btn" type="button">Exporter CSV</button>
+      <button id="clearHist" class="btn danger" type="button">Effacer l'historique</button>
+    </div>
+  </section>
+
+  <!-- ============ RÉGLAGES ============ -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <h3>Bip de départ</h3>
+      <label class="field">Fréquence : <b id="bfVal"></b> Hz<input type="range" id="beepFreq" min="500" max="4000" step="50"></label>
+      <label class="field">Durée : <b id="bdVal"></b> ms<input type="range" id="beepDur" min="80" max="800" step="10"></label>
+      <label class="field">Volume : <b id="bvVal"></b> %<input type="range" id="beepVol" min="10" max="100" step="5"></label>
+      <button id="beepTest" class="btn wide" type="button">🔊 Tester le bip</button>
+    </div>
+
+    <div class="card">
+      <h3>Voix des signaux</h3>
+      <p class="hint">Voix anglaise intégrée par défaut. Vous pouvez enregistrer votre propre voix pour chaque mot (y compris en français : « Gauche », « Droite »…).</p>
+      <div id="voiceList"></div>
+    </div>
+
+    <div class="card">
+      <h3>Affichage</h3>
+      <label class="check"><input type="checkbox" id="wakeLock"> Garder l'écran allumé pendant l'exercice</label>
+      <label class="check"><input type="checkbox" id="vibrate"> Vibrer à chaque tir détecté (Android)</label>
+    </div>
+
+    <div class="card">
+      <h3>Données</h3>
+      <div class="btn-row">
+        <button id="backupBtn" class="btn" type="button">Sauvegarder (JSON)</button>
+        <button id="restoreBtn" class="btn" type="button">Restaurer</button>
+      </div>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      <button id="resetBtn" class="btn danger wide" type="button">Tout réinitialiser</button>
+      <p class="hint">Tout est stocké sur ce téléphone uniquement. L'app fonctionne hors ligne une fois installée.</p>
+    </div>
+
+    <div class="card">
+      <h3>Conseils</h3>
+      <ul class="tips">
+        <li>Faites d'abord <b>Son du tir → Enregistrer</b> au stand, téléphone posé à sa place définitive.</li>
+        <li>Une arme bruyante sature le micro (0 dB). Le seuil se place alors vers −6 dB : la voix, les pas ou les discussions ne déclenchent pas.</li>
+        <li>Un tir sur le poste voisin peut être aussi fort que le vôtre : placez le téléphone près de vous et gardez le filtre d'empreinte actif.</li>
+        <li>Mesurez la latence une fois par téléphone pour des temps justes au centième.</li>
+        <li>Pour le tir à sec, créez un profil « Dry fire » et enregistrez le clic du percuteur (téléphone tout près).</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="timer" class="active" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Timer</button>
+  <button data-tab="drill" type="button"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg>Exercice</button>
+  <button data-tab="sound" type="button"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Son du tir</button>
+  <button data-tab="history" type="button"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Historique</button>
+  <button data-tab="settings" type="button"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>Réglages</button>
+</nav>
+
+<!-- ============ ÉCRAN D'EXERCICE ============ -->
+<div id="run" class="run" hidden>
+  <div class="run-top">
+    <span id="runTitle"></span>
+    <span id="runCount"></span>
+  </div>
+  <div class="run-main" id="runMain">
+    <div id="runStatus" class="run-status"></div>
+    <div id="runCue" class="run-cue"></div>
+    <div id="runTime" class="run-time">0.00</div>
+    <div id="runSub" class="run-sub"></div>
+    <ol id="runShots" class="run-shots"></ol>
+  </div>
+  <div class="run-summary" id="runSummary" hidden></div>
+  <div class="meter run-meter" aria-hidden="true"><div class="meter-fill"></div><div class="meter-noise"></div><div class="meter-th"></div></div>
+  <div class="run-bottom">
+    <button id="runStop" class="btn danger" type="button">Stop</button>
+    <button id="runAgain" class="btn primary" type="button" hidden>Recommencer</button>
+    <button id="runClose" class="btn" type="button" hidden>Fermer</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
