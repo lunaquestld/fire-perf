@@ -1,5 +1,5 @@
 // Service worker : met l'app en cache pour qu'elle marche sans réseau au stand.
-const CACHE = 'fire-perf-v1';
+const CACHE = 'fire-perf-v2';
 const VOICES = ['left', 'right', 'front', 'back', 'up', 'down', 'one', 'two', 'three', 'four', 'five', 'red', 'blue', 'green', 'yellow', 'ready', 'standby'];
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'detector-worklet.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-180.png', ...VOICES.map((v) => `voice/${v}.wav`)];
 

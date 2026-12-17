@@ -864,7 +864,17 @@ function drawChart(list) {
   };
   line('best', '#34d17a'); line('avg', '#ff7a1a');
 }
-function download(name, text, type) {
+const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+async function download(name, text, type) {
+  const P = isNative() && window.Capacitor.Plugins;
+  if (P && P.Filesystem && P.Share) {
+    // Dans l'APK : fichier temporaire puis menu de partage Android (Drive, mail, WhatsApp, Fichiers…)
+    try {
+      const r = await P.Filesystem.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' });
+      await P.Share.share({ title: name, files: [r.uri] });
+    } catch (e) { if (!/cancel/i.test(String(e && (e.message || e)))) toast('Partage impossible : ' + (e.message || e)); }
+    return;
+  }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -977,6 +987,6 @@ renderTimer(); renderLast(); loadEditor(S.activeDrill); renderSound(); renderSet
 // Charge les voix perso pour afficher leur état dès l'ouverture
 idb.all().then((m) => { for (const k of Object.keys(m)) A.mine[k] = A.mine[k] || true; renderVoices(); }).catch(() => {});
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && runner && !runner.finished) wakeOn(); });
-if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+if ('serviceWorker' in navigator && !isNative() && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
